@@ -1,0 +1,57 @@
+name: Verify and stage the macOS disk image
+on:
+  push:
+    branches: ['codex/kur-mac-verify']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: macos-26
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kur-macOS
+          run-id: 52092264238
+          github-token: ${{ github.token }}
+      - name: Open the disk image and launch a copy of Kur
+        shell: bash
+        run: |
+          set -eo pipefail
+          mkdir dist
+          cp "$(find . -name '*.dmg' -type f | head -1)" dist/Kur-macOS-Universal.dmg
+          shasum -a 256 dist/*
+          mkdir "$RUNNER_TEMP/mounted"
+          hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/mounted" dist/Kur-macOS-Universal.dmg
+          ditto "$RUNNER_TEMP/mounted/Kur.app" "$RUNNER_TEMP/Kur.app"
+          hdiutil detach "$RUNNER_TEMP/mounted"
+          codesign --verify --deep --strict "$RUNNER_TEMP/Kur.app"
+          binary="$RUNNER_TEMP/Kur.app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$RUNNER_TEMP/Kur.app/Contents/Info.plist")"
+          lipo -archs "$binary"
+          lipo -verify_arch arm64 x86_64 "$binary"
+          "$binary" "$RUNNER_TEMP/mac-test" &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          sleep 10
+          kill -0 "$pid"
+          test -f "$RUNNER_TEMP/mac-test/.kur/data.db"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-tested
+          path: dist/*.dmg
+  stage:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-tested
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/Beka-sketch/kur/releases/499407940 --jq .draft)" = true
+          gh release upload v0.2.0 dist/*.dmg --repo Beka-sketch/kur
