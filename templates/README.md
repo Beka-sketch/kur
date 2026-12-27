@@ -16,5 +16,5 @@ needs, then combines and adapts them, and designs the pages for that business.
 | `follow-ups` | part | Reminders with due dates, snooze, done | |
 | `expenses` | part | Spending by category and month | |
 
-Add yours: see [CONTRIBUTING.md](../CONTRIBUTING.md#1-templates-no-rust).
+Add yours: see [CONTRIBUTING.md](../CONTRIBUTING.md).
 Configs are also searched in `~/.kur/templates/` and in folders listed in `KUR_TEMPLATES`.

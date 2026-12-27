@@ -1,137 +1,51 @@
-<p align="center"><img src="docs/img/logo.png" width="72"></p>
+# Kur
 
-<h1 align="center">Kur</h1>
-<p align="center"><b>Describe the app you need. AI builds it from community configs. It runs on your machine.</b></p>
+**Build a small app you can keep on your own computer.** Start with a task board, a booking calendar or a stock tracker. Edit one TOML file to change how it works, or ask the optional AI helper to propose a change.
 
-*Kur* (Kyrgyz: "build!") is an open-source app runtime written in Rust. It ships building
-blocks (layout, text, lists, tables, boards, calendars, charts, forms, buttons, links,
-animations) but **no premade apps, screens or layouts**. You bring your own AI key and
-describe what you need. The agent searches shared configs (think Linux dotfiles), combines and
-adapts them, writes custom logic where nothing fits, **designs every page for your business**,
-and shows you a diff before anything changes.
+Kur is a Rust runtime with a browser interface. The app definition lives in `app.toml`. Records live separately in SQLite. You can share your design without copying your database.
 
-![pipeline](docs/img/pipeline.png)
+[First app guide](docs/FIRST-APP.md) · [Browse templates](templates/README.md) · [Configuration reference](docs/SPEC.md) · [Contribute](CONTRIBUTING.md)
 
-## Why
+![Team Tasks with trial lesson preparation in progress and a classroom booking completed](docs/img/tasks.png)
 
-- **One file per app.** An app is a single `app.toml`: data, pages, logic, theme. Easy to read, diff, share and fork.
-- **The AI designs the interface.** Pages are markup composed from Kur's blocks, so a salon gets a phone-first "today" screen and a warehouse gets dense tables, not the same CRM shell. Every block, binding and link is validated; the AI fixes its own mistakes before you see anything.
-- **Configs layer like dotfiles.** Changes and shared *parts* are patches merged by name: `kur add expenses` adds a capability to any app.
-- **The AI can't break your data.** It only writes config and sandboxed scripts. Every change is validated, shown as a diff, needs your approval, and is snapshotted first. Undo is one click.
-- **Local-first.** SQLite on your machine. Works offline; only the AI helper needs the internet (or a local model).
-- **Bring your own key.** OpenAI, Anthropic, OpenRouter, DeepSeek, Groq, Ollama: anything OpenAI-compatible.
-- **Anything data-shaped.** CRMs, booking, inventory, task boards, trackers, internal tools.
+## Try a board without an AI key
 
-## Quick start
+Install [Rust with Cargo](https://rustup.rs/) and Git. The first build downloads dependencies and needs a native compiler. Run these commands from a terminal where you want to keep the source and a separate demo folder.
 
-```bash
-git clone https://github.com/Beka-sketch/kur && cd kur
-cargo build --release
-./target/release/kur serve --dir ~/Kur/my-app      # open http://localhost:4317
+```sh
+git clone https://github.com/Beka-sketch/kur.git
+cd kur
+cargo run --locked -p kur-cli -- init --template tasks --dir ../kur-demo
+cargo run --locked -p kur-cli -- serve --dir ../kur-demo
 ```
 
-The first screen lets you pick a template or describe your app. From the terminal:
+Open [localhost:4317](http://localhost:4317). Choose **+ Task**, enter **Prepare a trial lesson**, pick **Doing**, and save. Refresh the page. Your card should still be there. The screenshot shows an example board with several cards added by hand.
 
-```bash
-export KUR_API_KEY=sk-...                # or ANTHROPIC_API_KEY, or KUR_BASE_URL=http://localhost:11434/v1 for Ollama
-export KUR_MODEL=gpt-4o-mini             # any model your provider has
+Stop with **Ctrl+C**. Run just the last command to return to the same board. [Change the board title and see what gets saved](docs/FIRST-APP.md#make-it-yours).
 
-kur new --dir ~/Kur/salon "Beauty salon, 3 masters, online bookings, regular clients get every 6th visit free"
-kur change --dir ~/Kur/salon "add a field for the client's birthday and a screen for today's bookings"
-kur ask --dir ~/Kur/salon "who hasn't visited in 2 months?"
-kur serve --dir ~/Kur/salon --lan        # also usable from your phone on the same Wi-Fi
-```
+## Pick a starting point
 
-No key? Start from a template: `kur init --template visa-agency --dir ~/Kur/visa`.
+Replace `tasks` in the first command that uses Cargo and choose a fresh directory for each app.
 
-Reasoning models (DeepSeek V4, o-series, ...) think before answering. Give them room in
-`.kur/config.toml`: `max_tokens = 64000` and optionally `reasoning_effort = "low"` for speed.
+| If you need to… | Start with | Try first |
+| --- | --- | --- |
+| Plan a week of work | [tasks](templates/tasks/app.toml) | Assign a task to a person |
+| Schedule tutoring sessions | [appointments](templates/appointments/app.toml) | Create a customer and service, then book a visit |
+| Track shop stock | [inventory](templates/inventory/app.toml) | Try a sale larger than your stock |
+| Follow applications through stages | [visa-agency](templates/visa-agency/app.toml) | Move a fictional applicant through the pipeline |
 
-Apps from Kur v0.1 (fixed `[[view]]` screens) keep working: they are shown as composed pages.
-`kur upgrade` rewrites `app.toml` that way, and the helper can then redesign them.
+![Example of an application pipeline built from the visa agency template](docs/img/pipeline.png)
 
-## How it works
+## When the template is close
 
-```
-your needs ──► agent ──► searches shared configs: apps + parts (local, ~/.kur/templates, community)
-                  │
-                  ├─► LLM plans, combines, adapts, writes Rhai logic, designs pages from blocks
-                  ├─► parse + validate data, logic, markup, bindings, links
-                  ├─► on problems: the exact errors go back, the LLM answers with a fixing patch (up to 4×)
-                  ▼
-             proposal ──► readable diff + migration plan ──► you approve
-                                                                │
-                              snapshot ◄────────────────────────┘
-                                 │
-                              additive migration (SQLite) ──► UI re-renders
-```
+Try a manual edit first. The [walkthrough](docs/FIRST-APP.md) covers validation, previewing changes, snapshots and recovery. The [template library](templates/README.md) also includes reusable expenses and follow-up parts.
 
-| Piece | What it is |
-|---|---|
-| `crates/kur-core` | Manifest types, page markup parser + block catalog + validator, patches, query engine, safe migrations, records, Rhai sandbox, snapshots |
-| `crates/kur-agent` | BYO-key LLM providers, config registry (apps + parts) + search, build/change/ask loop |
-| `crates/kur-server` | Local JSON API + embedded renderer |
-| `crates/kur-cli` | The `kur` command |
-| `ui/` | The renderer and the blocks: plain JS + CSS, no build step |
-| `apps/desktop` | Tauri 2 shell (native window; Android/iOS later) |
-| `templates/` | Community configs |
+For larger changes, the optional assistant can propose pages, fields and actions. For example, ask it to add a priority field and show urgent tasks first. Review the proposed changes before applying them. A hosted provider may receive project context and charge for requests. Start with fictional records.
 
-### Safety rules
+## Help improve Kur
 
-- Migrations are **additive only**. Removing a field hides it; the data stays. Renames need an explicit `renamed_from`.
-- Scripts run in a **sandbox**: no files, no network, operation/time limits, and only the entities they declare in `reads`/`writes`.
-- Every script runs inside a **transaction**. If it fails or `throw`s, nothing changes.
-- A **snapshot** is taken before every app change. Restoring one snapshots the current state first.
-- `kur publish` copies only the config, never your data.
+[Describe where you got stuck](https://github.com/Beka-sketch/kur/issues/new?template=first-run.md), or share a template your team would actually use. Please leave out keys, databases and personal records.
 
-## A tiny app
-
-```toml
-[app]
-name = "Team Tasks"
-
-[[entity]]
-name = "task"
-  [[entity.field]]
-  name = "title"
-  type = "text"
-  required = true
-  [[entity.field]]
-  name = "status"
-  type = "enum"
-  options = ["To do", "Doing", "Done"]
-  default = "To do"
-
-[[page]]
-name = "board"
-ui = '''
-<stack pad="lg" gap="md">
-  <row><heading>Tasks</heading><spacer/><button variant="primary" icon="plus" new="task">Task</button></row>
-  <board from="task" group="status" as="t">
-    <card hover="lift" inspect="task:{t.id}"><text weight="medium">{t.title}</text></card>
-  </board>
-</stack>
-'''
-
-[[action]]
-name = "done"
-entity = "task"
-writes = ["task"]
-code = 'record.status = "Done";'
-```
-
-Full format: [docs/SPEC.md](docs/SPEC.md).
-
-## Contributing
-
-Three ways in, from easiest:
-
-1. **Templates.** Share an app config: no Rust needed. See [templates/README.md](templates/README.md).
-2. **Blocks.** Add a building block: its spec in `crates/kur-core/src/ui.rs` (the AI's reference is generated from it) and its renderer in `ui/app.js`.
-3. **Core.** Rust: runtime, agent, migrations.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md).
-
-## License
-
-MIT
+- [Architecture and testing](docs/DEVELOPMENT.md) · [Template and Rust contributions](CONTRIBUTING.md)
+- [Format and UI building blocks](docs/SPEC.md)
+- [Desktop shell](apps/desktop/README.md) · [Roadmap](ROADMAP.md) · [MIT license](LICENSE)

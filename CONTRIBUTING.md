@@ -1,6 +1,6 @@
 # Contributing to Kur
 
-Thanks for helping. Pick the level that fits you.
+Start with the [first app walkthrough](docs/FIRST-APP.md) or the [code map and test commands](docs/DEVELOPMENT.md). In the examples below, substitute `cargo run --locked -p kur-cli --` for `kur` when running from source.
 
 ## 1. Templates (no Rust)
 
