@@ -28,7 +28,7 @@ jobs:
           codesign --verify --deep --strict "$RUNNER_TEMP/Kur.app"
           binary="$RUNNER_TEMP/Kur.app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$RUNNER_TEMP/Kur.app/Contents/Info.plist")"
           lipo -archs "$binary"
-          lipo -verify_arch arm64 x86_64 "$binary"
+          lipo "$binary" -verify_arch arm64 x86_64
           "$binary" "$RUNNER_TEMP/mac-test" &
           pid=$!
           trap 'kill "$pid" || true' EXIT
