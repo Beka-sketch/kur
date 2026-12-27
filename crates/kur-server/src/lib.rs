@@ -306,3 +306,28 @@ async fn agent_ask(State(s): State<Shared>, Json(b): Json<AskBody>) -> ApiResult
     let a = agent.ask(&s.store, &m, &b.question).await?;
     Ok(Json(json!(a)))
 }
+
+/// Keep the desktop listener bound from address selection through shutdown.
+pub async fn desktop_server(
+    root: PathBuf,
+    listener: tokio::net::TcpListener,
+) -> anyhow::Result<()> {
+    use axum::middleware::{from_fn, Next};
+    use axum::extract::Request;
+    let addr = listener.local_addr()?;
+    anyhow::ensure!(addr.ip().is_loopback(), "Desktop requires loopback");
+    let host = addr.to_string();
+    let origin = format!("http://{host}");
+    let app = router(Arc::new(AppState::new(root)?)).layer(from_fn(
+        move |req: Request, next: Next| {
+            let headers = req.headers();
+            let allowed = headers.get(header::HOST).is_some_and(|v| v == host.as_str())
+                && headers.get(header::ORIGIN).is_none_or(|v| v == origin.as_str());
+            async move {
+                if allowed { next.run(req).await } else { StatusCode::FORBIDDEN.into_response() }
+            }
+        },
+    ));
+    axum::serve(listener, app).await?;
+    Ok(())
+}

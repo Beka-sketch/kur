@@ -1,6 +1,6 @@
 [package]
 name = "kur-desktop"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 
@@ -11,3 +11,6 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 kur-server = { path = "../../../crates/kur-server" }
 tokio = { version = "1", features = ["rt-multi-thread", "net"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
