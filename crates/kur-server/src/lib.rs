@@ -26,6 +26,7 @@ const STYLE_CSS: &str = include_str!("../../../ui/style.css");
 
 pub struct AppState {
     pub store: Store,
+    packaged: bool,
     pending: Mutex<HashMap<String, Proposal>>,
     counter: Mutex<u64>,
 }
@@ -62,7 +63,7 @@ type ApiResult = Result<Json<Value>, ApiError>;
 impl AppState {
     pub fn new(root: PathBuf) -> anyhow::Result<Self> {
         let store = Store::open(&root)?;
-        Ok(Self { store, pending: Mutex::default(), counter: Mutex::new(0) })
+        Ok(Self { store, packaged: false, pending: Mutex::default(), counter: Mutex::new(0) })
     }
 
     /// The applied app, with old v0.1 views converted to pages.
@@ -86,7 +87,7 @@ impl AppState {
     }
 }
 
-pub fn router(state: Shared) -> Router {
+fn data_routes() -> Router<Shared> {
     Router::new()
         .route("/", get(|| async { ([(header::CONTENT_TYPE, "text/html; charset=utf-8")], ui_file("index.html", INDEX_HTML)) }))
         .route("/app.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8")], ui_file("app.js", APP_JS)) }))
@@ -96,6 +97,10 @@ pub fn router(state: Shared) -> Router {
         .route("/api/records/:entity/:id", get(get_record).put(update_record).delete(delete_record))
         .route("/api/actions/:name", post(run_action))
         .route("/api/data", post(data))
+}
+
+pub fn router(state: Shared) -> Router {
+    data_routes()
         .route("/api/snapshots", get(snapshots))
         .route("/api/rollback", post(rollback))
         .route("/api/sync", post(sync_from_disk))
@@ -129,7 +134,7 @@ pub async fn serve(root: PathBuf, addr: SocketAddr) -> anyhow::Result<()> {
 async fn app_info(State(s): State<Shared>) -> ApiResult {
     let applied = s.store.applied_manifest()?;
     let m = s.manifest()?;
-    let disk = s.store.load_manifest().ok();
+    let disk = if s.packaged { None } else { s.store.load_manifest().ok() };
     let out_of_sync = match (&disk, &applied) {
         (Some(d), Some(a)) => d != a,
         _ => false,
@@ -139,7 +144,7 @@ async fn app_info(State(s): State<Shared>) -> ApiResult {
         .home
         .clone()
         .or_else(|| m.pages.iter().find(|p| !m.pages.iter().any(|x| x.layout.as_deref() == Some(&p.name))).map(|p| p.name.clone()));
-    Ok(Json(json!({ "manifest": m, "pages": ui::compile_pages(&m), "home": home, "out_of_sync": out_of_sync })))
+    Ok(Json(json!({ "manifest": m, "pages": ui::compile_pages(&m), "home": home, "packaged": s.packaged, "out_of_sync": out_of_sync })))
 }
 
 async fn sync_from_disk(State(s): State<Shared>) -> ApiResult {
@@ -312,13 +317,30 @@ pub async fn desktop_server(
     root: PathBuf,
     listener: tokio::net::TcpListener,
 ) -> anyhow::Result<()> {
+    serve_local(router(Arc::new(AppState::new(root)?)), listener).await
+}
+
+/// Run the embedded app definition without the builder, AI or config endpoints.
+pub async fn packaged_server(
+    root: PathBuf,
+    listener: tokio::net::TcpListener,
+    definition: &str,
+) -> anyhow::Result<()> {
+    let state = Arc::new(AppState { packaged: true, ..AppState::new(root)? });
+    let mut manifest = Manifest::from_toml(definition)?;
+    manifest.app.theme.helper = "hidden".into();
+    state.store.apply(&manifest)?;
+    serve_local(data_routes().with_state(state), listener).await
+}
+
+async fn serve_local(app: Router, listener: tokio::net::TcpListener) -> anyhow::Result<()> {
     use axum::middleware::{from_fn, Next};
     use axum::extract::Request;
     let addr = listener.local_addr()?;
     anyhow::ensure!(addr.ip().is_loopback(), "Desktop requires loopback");
     let host = addr.to_string();
     let origin = format!("http://{host}");
-    let app = router(Arc::new(AppState::new(root)?)).layer(from_fn(
+    let app = app.layer(from_fn(
         move |req: Request, next: Next| {
             let headers = req.headers();
             let allowed = headers.get(header::HOST).is_some_and(|v| v == host.as_str())

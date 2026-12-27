@@ -142,6 +142,8 @@ under `as` (default: the entity name). `<each group="...">` puts a group in scop
 `surface` = none|panel|raised|sunken|accent|soft|glass · `tone` = accent|muted|good|warn|bad|info|neutral ·
 `radius` = sharp|soft|round · `sticky` · `hide` = mobile|desktop.
 
+**Background images** on `stack`, `row` and `card` use `background="{school.banner}"` or a literal base64 data URL (PNG, JPEG or WebP). Kur centers and crops the image to cover the block. Use padding and a contrasting fallback surface. Keep essential information in text. Remote URLs are ignored. Images embedded in the definition are part of any shared config and may be included in AI requests.
+
 **Motion** (any block): `enter` = fade|rise|slide|scale|pop|none, `hover` = lift|glow|tint|grow|none,
 `delay="120"` (ms). Items inside each/board/table stagger automatically.
 Theme `motion` scales all of it.

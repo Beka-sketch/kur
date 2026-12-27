@@ -237,6 +237,14 @@ function decorate(dom, node, scope, { acts = true } = {}) {
   for (const k of ["grow", "wrap", "sticky", "center"]) if (a[k] && a[k] !== "false") dom.classList.add(k);
   if (a.enter && a.enter !== "none") { dom.classList.add("enter", "en-" + a.enter); if (a.delay) dom.style.animationDelay = (+a.delay || 0) + "ms"; }
   if (a.hover && a.hover !== "none") dom.classList.add("hv-" + a.hover);
+  // Decorative images stay offline, even when a field supplies the image.
+  if (a.background && ["stack", "row", "card"].includes(node.t)) {
+    const src = String(interp(a.background, scope));
+    if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(src)) {
+      dom.classList.add("image-cover");
+      dom.style.backgroundImage = 'url("' + src + '")';
+    }
+  }
   if (acts) wireActs(dom, a, scope);
   return dom;
 }
@@ -425,7 +433,7 @@ const B = {
       const ent = entity(a.from);
       const aggF = (a.agg || "count").split(":")[1];
       const money = a.format === "money" || fieldOf(ent, aggF)?.type === "money";
-      query(node, scope).then((v) => show(v, money)).catch((e) => { out.textContent = "!"; out.title = e.message; });
+      query(node, scope, { agg: a.agg || "count" }).then((v) => show(v, money)).catch((e) => { out.textContent = "!"; out.title = e.message; });
     }
     return d;
   },
@@ -918,6 +926,7 @@ function say(html, who = "bot") { const d = h("div", "msg " + who, html); log.ap
 const PLACEHOLDER = { ask: "Who hasn't paid yet?", change: "Make the home page show today's bookings as a timeline", history: "" };
 
 async function toggleCmd(force) {
+  if (S.packaged) return;
   const c = $("#cmd");
   const open = force ?? c.getAttribute("aria-hidden") !== "false";
   if (!open) return closeLayer("#cmd");
@@ -1031,6 +1040,7 @@ async function onboarding() {
 async function boot() {
   try {
     const info = await api("/api/app");
+    S.packaged = !!info.packaged;
     S.m = normalize(info.manifest);
     S.pages = info.pages;
     S.home = info.home;

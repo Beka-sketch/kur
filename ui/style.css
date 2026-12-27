@@ -275,3 +275,13 @@ body:has(.nav-bar) .helper-btn { bottom: 84px; }
   .cal { gap: 2px; } .day { min-height: 64px; padding: 3px; } .ev { font-size: 10px; padding: 1px 3px; }
 }
 @media (min-width: 761px) { .hide-desktop { display: none !important; } }
+
+.image-cover { background-position: center; background-repeat: no-repeat; background-size: cover; }
+@media (max-width: 980px) {
+  .grid:has(> .card .chart) { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .grid:has(> .stat) { grid-template-columns: 1fr; }
+  .donut { gap: 10px; }
+  .donut svg { max-width: 46%; }
+}

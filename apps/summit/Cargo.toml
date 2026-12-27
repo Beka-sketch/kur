@@ -1,0 +1,16 @@
+[workspace]
+
+[package]
+name="summit"
+version="0.1.0"
+edition="2021"
+publish=false
+
+[dependencies]
+kur-server={path="../../crates/kur-server"}
+tokio={version="1", features=["rt-multi-thread","net"]}
+anyhow="1"
+
+[build-dependencies]
+cc="1"
+pkg-config="0.3"

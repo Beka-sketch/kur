@@ -72,11 +72,11 @@ macro_rules! spec {
 
 pub const CATALOG: &[Spec] = &[
     // layout
-    spec!("stack", [], [], false, "vertical flow"),
-    spec!("row", [], [], false, "horizontal flow; wraps on small screens"),
+    spec!("stack", ["background"], [], false, "vertical flow"),
+    spec!("row", ["background"], [], false, "horizontal flow; wraps on small screens"),
     spec!("grid", ["cols", "min"], [], false, "responsive grid; cols=2..6 or min=sm|md|lg card width"),
     spec!("split", ["side", "size"], [], false, "two panes: first child is the side pane (side=left|right, size=sm|md|lg); stacks on phones"),
-    spec!("card", [], [], false, "surface with padding"),
+    spec!("card", ["background"], [], false, "surface with padding"),
     spec!("section", ["title", "subtitle"], [], false, "titled group"),
     spec!("tabs", ["bind"], [], false, "tab strip; children are <tab>"),
     spec!("tab", ["label", "icon"], ["label"], false, "one tab's content"),
