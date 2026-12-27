@@ -1,0 +1,26 @@
+name: Test Fedora installer
+on:
+  push:
+    branches: ['codex/kur-rpm-check']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rpm:
+    runs-on: ubuntu-latest
+    container: fedora:44
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: passed
+          run-id: 52092348178
+          github-token: ${{ github.token }}
+      - name: Install the RPM on Fedora
+        shell: bash
+        run: |
+          set -eu
+          dnf -y install ./Kur-Linux-x86_64.rpm
+          rpm -qf /usr/bin/kur-desktop
+          ldd /usr/bin/kur-desktop | tee libs
+          if grep -q 'not found' libs; then exit 1; fi
+          test -n "$(find /usr/share/applications/ -iname '*kur*.desktop')"
