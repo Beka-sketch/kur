@@ -1,0 +1,78 @@
+[app]
+name = "Team Tasks"
+description = "Simple task board for a small team: tasks, owners, due dates"
+tags = ["tasks", "todo", "projects", "team", "kanban"]
+author = "kur"
+[app.theme]
+accent = "#f59e0b"
+mode = "auto"
+motion = "lively"
+
+[[entity]]
+name = "member"
+label = "Team"
+display = "name"
+  [[entity.field]]
+  name = "name"
+  label = "Name"
+  type = "text"
+  required = true
+
+[[entity]]
+name = "task"
+label = "Tasks"
+display = "title"
+  [[entity.field]]
+  name = "title"
+  label = "Task"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "owner"
+  label = "Owner"
+  type = "ref"
+  to = "member"
+  [[entity.field]]
+  name = "status"
+  label = "Status"
+  type = "enum"
+  options = ["To do", "Doing", "Done"]
+  default = "To do"
+  [[entity.field]]
+  name = "due"
+  label = "Due"
+  type = "date"
+  [[entity.field]]
+  name = "details"
+  label = "Details"
+  type = "longtext"
+
+[[view]]
+name = "board"
+label = "Board"
+icon = "list"
+kind = "kanban"
+entity = "task"
+group_by = "status"
+
+[[view]]
+name = "due"
+label = "Due dates"
+icon = "calendar"
+kind = "calendar"
+entity = "task"
+date_field = "due"
+
+[[view]]
+name = "team"
+label = "Team"
+icon = "users"
+kind = "table"
+entity = "member"
+
+[[action]]
+name = "done"
+label = "Done"
+entity = "task"
+writes = ["task"]
+code = 'record.status = "Done";'

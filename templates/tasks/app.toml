@@ -1,0 +1,110 @@
+[app]
+name = "Team Tasks"
+description = "Simple task board for a small team: tasks, owners, due dates"
+tags = ["tasks", "todo", "projects", "team", "kanban"]
+author = "kur"
+home = "board"
+[app.theme]
+accent = "#f59e0b"
+mode = "auto"
+motion = "lively"
+radius = "sharp"
+density = "compact"
+font = "mono"
+
+[[entity]]
+name = "member"
+label = "Team"
+display = "name"
+  [[entity.field]]
+  name = "name"
+  label = "Name"
+  type = "text"
+  required = true
+
+[[entity]]
+name = "task"
+label = "Tasks"
+display = "title"
+  [[entity.field]]
+  name = "title"
+  label = "Task"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "owner"
+  label = "Owner"
+  type = "ref"
+  to = "member"
+  [[entity.field]]
+  name = "status"
+  label = "Status"
+  type = "enum"
+  options = ["To do", "Doing", "Done"]
+  default = "To do"
+  [[entity.field]]
+  name = "due"
+  label = "Due"
+  type = "date"
+  [[entity.field]]
+  name = "details"
+  label = "Details"
+  type = "longtext"
+
+[[page]]
+name = "board"
+title = "Board"
+ui = '''
+<stack gap="lg" pad="lg">
+  <row align="center" enter="fade">
+    <heading size="2xl">{app.name}</heading>
+    <spacer/>
+    <select bind="state.status" options="To do,Doing,Done" placeholder="Every status" hide="mobile"/>
+    <search bind="state.q" placeholder="Filter tasks"/>
+    <button variant="primary" icon="plus" new="task" preset="status=To do">Task</button>
+  </row>
+  <row gap="sm" wrap>
+    <each from="member" sort="name" as="m">
+      <badge tone="neutral" hover="grow" open="person?id={m.id}"><avatar name="{m.name}" size="xs"/> {m.name}</badge>
+    </each>
+    <button size="sm" variant="ghost" icon="plus" new="member">Person</button>
+  </row>
+  <board from="task" group="status" where="* ~ {state.q}, status = {state.status}" sort="due" as="t">
+    <card hover="lift" inspect="task:{t.id}">
+      <text weight="medium">{t.title}</text>
+      <row gap="xs" align="center">
+        <if test="t.owner"><avatar name="{t.owner__label}" size="xs"/><text size="xs" muted>{t.owner__label}</text></if>
+        <spacer/>
+        <if test="t.due"><badge tone="info">{t.due|date}</badge></if>
+      </row>
+    </card>
+  </board>
+</stack>
+'''
+
+[[page]]
+name = "person"
+title = "Person"
+params = ["id"]
+ui = '''
+<record from="member" id="{params.id}" as="m">
+  <stack gap="md" pad="md">
+    <row align="center"><avatar name="{m.name}" size="lg"/><heading>{m.name}</heading><spacer/><button variant="ghost" close>Close</button></row>
+    <grid cols="3">
+      <each from="task" where="owner = {m.id}" group="status" as="g">
+        <stat label="{g.label}" value="{g.value}"/>
+      </each>
+    </grid>
+    <each from="task" where="owner = {m.id}, status != Done" sort="due" as="t" empty="Nothing open">
+      <row pad="xs" hover="tint" inspect="task:{t.id}"><text>{t.title}</text><spacer/><badge>{t.status}</badge></row>
+    </each>
+  </stack>
+</record>
+'''
+
+[[action]]
+name = "done"
+label = "Done"
+entity = "task"
+writes = ["task"]
+code = 'record.status = "Done";'

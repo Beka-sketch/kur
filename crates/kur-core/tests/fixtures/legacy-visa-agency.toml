@@ -1,0 +1,209 @@
+[app]
+name = "Visa Agency"
+description = "Track visa applicants, their documents, application stages and payments"
+tags = ["visa", "travel", "agency", "crm", "clients", "documents", "payments"]
+author = "kur"
+currency = "USD"
+[app.theme]
+accent = "#e11d48"
+mode = "auto"
+motion = "subtle"
+
+[[entity]]
+name = "client"
+label = "Clients"
+display = "full_name"
+  [[entity.field]]
+  name = "full_name"
+  label = "Full name"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "phone"
+  label = "Phone"
+  type = "phone"
+  required = true
+  [[entity.field]]
+  name = "passport_no"
+  label = "Passport No."
+  type = "text"
+  [[entity.field]]
+  name = "passport_expiry"
+  label = "Passport expiry"
+  type = "date"
+  [[entity.field]]
+  name = "source"
+  label = "Came from"
+  type = "enum"
+  options = ["Instagram", "WhatsApp", "Referral", "Walk-in"]
+  [[entity.field]]
+  name = "notes"
+  label = "Notes"
+  type = "longtext"
+
+[[entity]]
+name = "application"
+label = "Applications"
+display = "title"
+  [[entity.field]]
+  name = "title"
+  label = "Title"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "client"
+  label = "Client"
+  type = "ref"
+  to = "client"
+  required = true
+  [[entity.field]]
+  name = "visa_type"
+  label = "Visa type"
+  type = "enum"
+  options = ["Tourist", "Business", "Work", "Student"]
+  required = true
+  [[entity.field]]
+  name = "stage"
+  label = "Stage"
+  type = "enum"
+  options = ["Lead", "Collecting documents", "Submitted", "Approved", "Rejected"]
+  default = "Lead"
+  [[entity.field]]
+  name = "appointment"
+  label = "Consulate appointment"
+  type = "date"
+  [[entity.field]]
+  name = "price"
+  label = "Price"
+  type = "money"
+  required = true
+  [[entity.field]]
+  name = "paid"
+  label = "Paid so far"
+  type = "money"
+  default = 0
+
+[[entity]]
+name = "payment"
+label = "Payments"
+  [[entity.field]]
+  name = "application"
+  label = "Application"
+  type = "ref"
+  to = "application"
+  required = true
+  [[entity.field]]
+  name = "amount"
+  label = "Amount"
+  type = "money"
+  required = true
+  [[entity.field]]
+  name = "date"
+  label = "Date"
+  type = "date"
+  required = true
+  [[entity.field]]
+  name = "method"
+  label = "Method"
+  type = "enum"
+  options = ["Cash", "Card", "Transfer"]
+  default = "Cash"
+
+[[view]]
+name = "home"
+label = "Overview"
+icon = "home"
+kind = "dashboard"
+  [[view.stat]]
+  label = "Open applications"
+  entity = "application"
+  agg = "count"
+  filter = { stage = "Collecting documents" }
+  [[view.stat]]
+  label = "Submitted"
+  entity = "application"
+  agg = "count"
+  filter = { stage = "Submitted" }
+  [[view.stat]]
+  label = "Approved"
+  entity = "application"
+  agg = "count"
+  filter = { stage = "Approved" }
+  [[view.stat]]
+  label = "Collected"
+  entity = "payment"
+  agg = "sum"
+  field = "amount"
+
+[[view]]
+name = "pipeline"
+label = "Pipeline"
+icon = "list"
+kind = "kanban"
+entity = "application"
+group_by = "stage"
+
+[[view]]
+name = "clients"
+label = "Clients"
+icon = "users"
+kind = "table"
+entity = "client"
+columns = ["full_name", "phone", "passport_expiry", "source"]
+sort = "full_name"
+
+[[view]]
+name = "appointments"
+label = "Appointments"
+icon = "calendar"
+kind = "calendar"
+entity = "application"
+date_field = "appointment"
+
+[[view]]
+name = "payments"
+label = "Payments"
+icon = "card"
+kind = "table"
+entity = "payment"
+sort = "-date"
+
+[[action]]
+name = "take_payment"
+label = "Take full payment"
+entity = "application"
+writes = ["application", "payment"]
+confirm = true
+code = '''
+let due = record.price - record.paid;
+if due <= 0.0 { throw "Already fully paid"; }
+insert("payment", #{ application: record.id, amount: due, date: today(), method: "Cash" });
+record.paid = record.price;
+notify("Received " + due + " for " + record.title);
+'''
+
+[[action]]
+name = "advance"
+label = "Next stage"
+entity = "application"
+writes = ["application"]
+code = '''
+let stages = ["Lead", "Collecting documents", "Submitted", "Approved"];
+let i = stages.index_of(record.stage);
+if i < 0 || i >= stages.len() - 1 { throw "No next stage from " + record.stage; }
+record.stage = stages[i + 1];
+'''
+
+[[hook]]
+entity = "application"
+on = "before_save"
+reads = ["client"]
+code = '''
+if record.stage == "Submitted" {
+    let c = get("client", record.client);
+    if c.passport_expiry == () { throw "Add the client's passport expiry before submitting"; }
+    if days_between(today(), c.passport_expiry) < 180 {
+        throw "Passport expires in less than 6 months";
+    }
+}
+'''

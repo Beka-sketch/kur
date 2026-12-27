@@ -1,0 +1,374 @@
+[app]
+name = "Visa Agency"
+description = "Track visa applicants, their documents, application stages and payments"
+tags = ["visa", "travel", "agency", "crm", "clients", "documents", "payments"]
+author = "kur"
+currency = "USD"
+home = "today"
+[app.theme]
+accent = "#e11d48"
+mode = "auto"
+motion = "subtle"
+radius = "soft"
+density = "comfy"
+font = "system"
+
+[[entity]]
+name = "client"
+label = "Clients"
+display = "full_name"
+  [[entity.field]]
+  name = "full_name"
+  label = "Full name"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "phone"
+  label = "Phone"
+  type = "phone"
+  required = true
+  [[entity.field]]
+  name = "passport_no"
+  label = "Passport No."
+  type = "text"
+  [[entity.field]]
+  name = "passport_expiry"
+  label = "Passport expiry"
+  type = "date"
+  [[entity.field]]
+  name = "source"
+  label = "Came from"
+  type = "enum"
+  options = ["Instagram", "WhatsApp", "Referral", "Walk-in"]
+  [[entity.field]]
+  name = "notes"
+  label = "Notes"
+  type = "longtext"
+
+[[entity]]
+name = "application"
+label = "Applications"
+display = "title"
+  [[entity.field]]
+  name = "title"
+  label = "Title"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "client"
+  label = "Client"
+  type = "ref"
+  to = "client"
+  required = true
+  [[entity.field]]
+  name = "visa_type"
+  label = "Visa type"
+  type = "enum"
+  options = ["Tourist", "Business", "Work", "Student"]
+  required = true
+  [[entity.field]]
+  name = "stage"
+  label = "Stage"
+  type = "enum"
+  options = ["Lead", "Collecting documents", "Submitted", "Approved", "Rejected"]
+  default = "Lead"
+  [[entity.field]]
+  name = "appointment"
+  label = "Consulate appointment"
+  type = "date"
+  [[entity.field]]
+  name = "price"
+  label = "Price"
+  type = "money"
+  required = true
+  [[entity.field]]
+  name = "paid"
+  label = "Paid so far"
+  type = "money"
+  default = 0
+
+[[entity]]
+name = "payment"
+label = "Payments"
+  [[entity.field]]
+  name = "application"
+  label = "Application"
+  type = "ref"
+  to = "application"
+  required = true
+  [[entity.field]]
+  name = "amount"
+  label = "Amount"
+  type = "money"
+  required = true
+  [[entity.field]]
+  name = "date"
+  label = "Date"
+  type = "date"
+  required = true
+  [[entity.field]]
+  name = "method"
+  label = "Method"
+  type = "enum"
+  options = ["Cash", "Card", "Transfer"]
+  default = "Cash"
+
+[[page]]
+name = "shell"
+ui = '''
+<split side="left" size="sm">
+  <stack gap="lg" pad="md" surface="panel" sticky>
+    <row align="center" gap="sm" pad="sm">
+      <avatar name="{app.name}" size="sm"/>
+      <text weight="bold">{app.name}</text>
+    </row>
+    <nav variant="sidebar">
+      <link go="today" icon="home">Today</link>
+      <link go="pipeline" icon="list">Pipeline</link>
+      <link go="clients" icon="users">Clients</link>
+      <link go="appointments" icon="calendar">Embassy dates</link>
+      <link go="payments" icon="cash">Payments</link>
+    </nav>
+    <spacer/>
+    <button variant="primary" icon="plus" new="application" preset="stage=Lead">New application</button>
+  </stack>
+  <stack pad="lg" gap="lg" width="xl" enter="fade">
+    <slot/>
+  </stack>
+</split>
+'''
+
+[[page]]
+name = "today"
+title = "Today"
+layout = "shell"
+ui = '''
+<stack gap="xs">
+  <text muted size="sm">{today|date}</text>
+  <heading size="2xl">Good day! Here's what needs you.</heading>
+</stack>
+<grid cols="4">
+  <stat label="Collecting documents" from="application" where="stage = Collecting documents" agg="count" icon="file" enter="rise"/>
+  <stat label="Submitted" from="application" where="stage = Submitted" agg="count" icon="flag" enter="rise" delay="60"/>
+  <stat label="Approved" from="application" where="stage = Approved" agg="count" icon="check" tone="good" enter="rise" delay="120"/>
+  <stat label="Collected" from="payment" agg="sum:amount" format="money" icon="cash" enter="rise" delay="180"/>
+</grid>
+<grid cols="2">
+  <section title="Embassy appointments this week" subtitle="Prepare documents before the date">
+    <each from="application" where="appointment >= today, appointment <= today+7" sort="appointment" as="a" empty="No appointments in the next 7 days">
+      <card hover="lift" go="application?id={a.id}">
+        <row align="center">
+          <stack gap="none">
+            <text weight="medium">{a.title}</text>
+            <text size="sm" muted>{a.client__label} · {a.visa_type}</text>
+          </stack>
+          <spacer/>
+          <badge tone="warn">{a.appointment|date}</badge>
+        </row>
+      </card>
+    </each>
+  </section>
+  <section title="Waiting for payment">
+    <each from="application" where="stage != Rejected, paid < 1" sort="-created_at" limit="6" as="a" empty="Everyone has paid">
+      <card hover="lift" go="application?id={a.id}">
+        <row align="center">
+          <text weight="medium">{a.title}</text>
+          <spacer/>
+          <text mono>{a.price|money}</text>
+          <button size="sm" variant="soft" run="take_payment" record="{a.id}" confirm>Paid</button>
+        </row>
+      </card>
+    </each>
+  </section>
+</grid>
+<section title="Revenue by month">
+  <chart kind="bar" from="payment" group="date:month" agg="sum:amount" height="180"/>
+</section>
+'''
+
+[[page]]
+name = "pipeline"
+title = "Pipeline"
+layout = "shell"
+ui = '''
+<row align="center">
+  <heading>Pipeline</heading>
+  <spacer/>
+  <search bind="state.q" placeholder="Find an application"/>
+</row>
+<board from="application" group="stage" where="* ~ {state.q}" as="a">
+  <card hover="lift" go="application?id={a.id}">
+    <text weight="medium">{a.title}</text>
+    <text size="sm" muted>{a.client__label}</text>
+    <row gap="xs">
+      <badge>{a.visa_type}</badge>
+      <spacer/>
+      <text size="sm" mono>{a.paid|money} / {a.price|money}</text>
+    </row>
+  </card>
+</board>
+'''
+
+[[page]]
+name = "application"
+title = "Application"
+params = ["id"]
+layout = "shell"
+ui = '''
+<record from="application" id="{params.id}" as="a" empty="This application doesn't exist">
+  <row align="center" enter="rise">
+    <button variant="ghost" icon="back" back>Back</button>
+    <stack gap="none">
+      <heading>{a.title}</heading>
+      <text muted>{a.visa_type} visa · created {a.created_at|ago}</text>
+    </stack>
+    <spacer/>
+    <badge tone="accent">{a.stage}</badge>
+  </row>
+  <row>
+    <button variant="primary" icon="arrow" run="advance" record="{a.id}">Next stage</button>
+    <button variant="soft" icon="cash" run="take_payment" record="{a.id}" confirm>Take full payment</button>
+    <button variant="ghost" icon="edit" edit="application:{a.id}">Edit</button>
+  </row>
+  <grid cols="2">
+    <card>
+      <fields of="a" skip="title"/>
+    </card>
+    <stack gap="md">
+      <card surface="soft" go="client?id={a.client}" hover="tint">
+        <row align="center"><avatar name="{a.client__label}"/><stack gap="none"><text size="sm" muted>Client</text><text weight="medium">{a.client__label}</text></stack></row>
+      </card>
+      <section title="Payments">
+        <progress value="{a.paid}" max="{a.price}" label="{a.paid|money} of {a.price|money}"/>
+        <each from="payment" where="application = {a.id}" sort="-date" as="p" empty="No payments yet">
+          <row><text>{p.date|date}</text><badge>{p.method}</badge><spacer/><text mono>{p.amount|money}</text></row>
+        </each>
+        <button variant="soft" icon="plus" new="payment" preset="application={a.id}, date={today}">Add payment</button>
+      </section>
+    </stack>
+  </grid>
+</record>
+'''
+
+[[page]]
+name = "clients"
+title = "Clients"
+layout = "shell"
+ui = '''
+<row align="center">
+  <heading>Clients</heading>
+  <spacer/>
+  <search bind="state.q" placeholder="Name, phone, passport"/>
+  <button variant="primary" icon="plus" new="client">New client</button>
+</row>
+<grid min="md">
+  <each from="client" where="* ~ {state.q}" sort="full_name" as="c" empty="No clients found">
+    <card hover="lift" go="client?id={c.id}">
+      <row align="center">
+        <avatar name="{c.full_name}"/>
+        <stack gap="none">
+          <text weight="medium">{c.full_name}</text>
+          <text size="sm" muted>{c.phone}</text>
+        </stack>
+        <spacer/>
+        <badge>{c.source}</badge>
+      </row>
+    </card>
+  </each>
+</grid>
+'''
+
+[[page]]
+name = "client"
+title = "Client"
+params = ["id"]
+layout = "shell"
+ui = '''
+<record from="client" id="{params.id}" as="c">
+  <row align="center" enter="rise">
+    <button variant="ghost" icon="back" back>Back</button>
+    <avatar name="{c.full_name}" size="lg"/>
+    <stack gap="none"><heading>{c.full_name}</heading><text muted>{c.phone}</text></stack>
+    <spacer/>
+    <button variant="soft" icon="edit" edit="client:{c.id}">Edit</button>
+  </row>
+  <grid cols="2">
+    <card><fields of="c" skip="full_name"/></card>
+    <section title="Applications">
+      <each from="application" where="client = {c.id}" sort="-created_at" as="a" empty="No applications yet">
+        <card hover="lift" go="application?id={a.id}">
+          <row><text weight="medium">{a.title}</text><spacer/><badge tone="info">{a.stage}</badge></row>
+        </card>
+      </each>
+      <button variant="primary" icon="plus" new="application" preset="client={c.id}, stage=Lead">New application</button>
+    </section>
+  </grid>
+</record>
+'''
+
+[[page]]
+name = "appointments"
+title = "Embassy dates"
+layout = "shell"
+ui = '''
+<heading>Embassy dates</heading>
+<calendar from="application" date="appointment" as="a" go="application?id={a.id}"/>
+'''
+
+[[page]]
+name = "payments"
+title = "Payments"
+layout = "shell"
+ui = '''
+<row align="center">
+  <heading>Payments</heading>
+  <spacer/>
+  <select bind="state.method" options="payment.method" placeholder="All methods"/>
+</row>
+<grid cols="3">
+  <stat label="This month" from="payment" where="date >= today-30" agg="sum:amount" format="money"/>
+  <stat label="All time" from="payment" agg="sum:amount" format="money"/>
+  <stat label="Payments" from="payment" agg="count"/>
+</grid>
+<table from="payment" where="method = {state.method}" sort="-date" columns="date,application,method,amount" as="p" go="application?id={p.application}"/>
+'''
+
+[[action]]
+name = "take_payment"
+label = "Take full payment"
+entity = "application"
+writes = ["application", "payment"]
+confirm = true
+code = '''
+let due = record.price - record.paid;
+if due <= 0.0 { throw "Already fully paid"; }
+insert("payment", #{ application: record.id, amount: due, date: today(), method: "Cash" });
+record.paid = record.price;
+notify("Received " + due + " for " + record.title);
+'''
+
+[[action]]
+name = "advance"
+label = "Next stage"
+entity = "application"
+writes = ["application"]
+code = '''
+let stages = ["Lead", "Collecting documents", "Submitted", "Approved"];
+let i = stages.index_of(record.stage);
+if i < 0 || i >= stages.len() - 1 { throw "No next stage from " + record.stage; }
+record.stage = stages[i + 1];
+'''
+
+[[hook]]
+entity = "application"
+on = "before_save"
+reads = ["client"]
+code = '''
+if record.stage == "Submitted" {
+    let c = get("client", record.client);
+    if c.passport_expiry == () { throw "Add the client's passport expiry before submitting"; }
+    if days_between(today(), c.passport_expiry) < 180 {
+        throw "Passport expires in less than 6 months";
+    }
+}
+'''

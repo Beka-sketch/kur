@@ -1,0 +1,19 @@
+[package]
+name = "kur-core"
+description = "Kur runtime core: app manifests, validation, safe SQLite migrations, sandboxed Rhai logic"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+thiserror.workspace = true
+rusqlite.workspace = true
+rhai.workspace = true
+similar.workspace = true
+chrono.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

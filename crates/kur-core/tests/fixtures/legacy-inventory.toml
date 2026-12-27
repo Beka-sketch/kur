@@ -1,0 +1,147 @@
+[app]
+name = "Shop Inventory"
+description = "Products, stock levels, sales and restocking for a small shop or warehouse"
+tags = ["inventory", "stock", "shop", "store", "products", "sales", "warehouse", "pos"]
+author = "kur"
+currency = "USD"
+[app.theme]
+accent = "#16a34a"
+mode = "auto"
+motion = "subtle"
+
+[[entity]]
+name = "product"
+label = "Products"
+display = "name"
+  [[entity.field]]
+  name = "name"
+  label = "Product"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "sku"
+  label = "SKU"
+  type = "text"
+  [[entity.field]]
+  name = "price"
+  label = "Price"
+  type = "money"
+  required = true
+  [[entity.field]]
+  name = "cost"
+  label = "Cost"
+  type = "money"
+  [[entity.field]]
+  name = "stock"
+  label = "In stock"
+  type = "integer"
+  default = 0
+  [[entity.field]]
+  name = "min_stock"
+  label = "Reorder at"
+  type = "integer"
+  default = 5
+  [[entity.field]]
+  name = "low"
+  label = "Low stock"
+  type = "bool"
+  default = false
+
+[[entity]]
+name = "sale"
+label = "Sales"
+  [[entity.field]]
+  name = "product"
+  label = "Product"
+  type = "ref"
+  to = "product"
+  required = true
+  [[entity.field]]
+  name = "qty"
+  label = "Qty"
+  type = "integer"
+  required = true
+  default = 1
+  [[entity.field]]
+  name = "total"
+  label = "Total"
+  type = "money"
+  [[entity.field]]
+  name = "date"
+  label = "Date"
+  type = "date"
+
+[[view]]
+name = "home"
+label = "Overview"
+icon = "home"
+kind = "dashboard"
+  [[view.stat]]
+  label = "Products"
+  entity = "product"
+  agg = "count"
+  [[view.stat]]
+  label = "Low on stock"
+  entity = "product"
+  agg = "count"
+  filter = { low = true }
+  [[view.stat]]
+  label = "Revenue"
+  entity = "sale"
+  agg = "sum"
+  field = "total"
+  [[view.stat]]
+  label = "Sales"
+  entity = "sale"
+  agg = "count"
+
+[[view]]
+name = "products"
+label = "Products"
+icon = "box"
+kind = "table"
+entity = "product"
+columns = ["name", "sku", "price", "stock", "low"]
+sort = "name"
+
+[[view]]
+name = "sales"
+label = "Sales"
+icon = "card"
+kind = "table"
+entity = "sale"
+sort = "-date"
+
+[[action]]
+name = "restock"
+label = "Restock to 20"
+entity = "product"
+writes = ["product"]
+code = '''
+let added = 20 - record.stock;
+if added <= 0 { throw "Already has 20 or more"; }
+record.stock = 20;
+notify("Added " + added + " × " + record.name);
+'''
+
+[[hook]]
+entity = "product"
+on = "before_save"
+code = '''
+record.low = record.stock <= record.min_stock;
+'''
+
+[[hook]]
+entity = "sale"
+on = "before_save"
+reads = ["product"]
+writes = ["product"]
+code = '''
+if record.id == () {
+    let p = get("product", record.product);
+    if p.stock < record.qty { throw "Only " + p.stock + " " + p.name + " left"; }
+    update("product", p.id, #{ stock: p.stock - record.qty });
+    record.total = p.price * record.qty;
+    if record.date == () { record.date = today(); }
+}
+'''

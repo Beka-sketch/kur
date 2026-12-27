@@ -1,0 +1,13 @@
+[package]
+name = "kur-desktop"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+kur-server = { path = "../../../crates/kur-server" }
+tokio = { version = "1", features = ["rt-multi-thread", "net"] }

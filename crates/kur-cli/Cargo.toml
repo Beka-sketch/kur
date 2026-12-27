@@ -1,0 +1,19 @@
+[package]
+name = "kur-cli"
+description = "Kur: describe the app you need; AI assembles it from community configs. Local-first, open source."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "kur"
+path = "src/main.rs"
+
+[dependencies]
+kur-core = { path = "../kur-core" }
+kur-agent = { path = "../kur-agent" }
+kur-server = { path = "../kur-server" }
+anyhow.workspace = true
+clap.workspace = true
+tokio.workspace = true
+serde_json.workspace = true

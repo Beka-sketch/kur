@@ -1,0 +1,52 @@
+# Part: expenses. Merge into any app to track spending by category and month.
+
+[app]
+tags = ["expenses", "costs", "spending", "budget", "finance", "money"]
+
+[[entity]]
+name = "expense"
+label = "Expenses"
+display = "what"
+  [[entity.field]]
+  name = "what"
+  label = "What"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "amount"
+  label = "Amount"
+  type = "money"
+  required = true
+  [[entity.field]]
+  name = "category"
+  label = "Category"
+  type = "enum"
+  options = ["Rent", "Salaries", "Supplies", "Marketing", "Taxes", "Other"]
+  default = "Other"
+  [[entity.field]]
+  name = "date"
+  label = "Date"
+  type = "date"
+  required = true
+
+[[page]]
+name = "expenses"
+title = "Expenses"
+ui = '''
+<stack gap="lg" pad="lg">
+  <row align="center">
+    <heading>Expenses</heading>
+    <spacer/>
+    <button variant="primary" icon="plus" new="expense" preset="date={today}">Add expense</button>
+  </row>
+  <grid cols="2">
+    <stat label="Last 30 days" from="expense" where="date >= today-30" agg="sum:amount" icon="cash" tone="bad"/>
+    <stat label="This year" from="expense" where="date >= today-365" agg="sum:amount"/>
+  </grid>
+  <grid cols="2">
+    <card><text size="sm" muted>By category</text><chart kind="donut" from="expense" group="category" agg="sum:amount" height="200"/></card>
+    <card><text size="sm" muted>By month</text><chart kind="bar" from="expense" group="date:month" agg="sum:amount" height="200"/></card>
+  </grid>
+  <table from="expense" sort="-date" columns="date,what,category,amount" as="e" edit="expense:{e.id}"/>
+</stack>
+'''

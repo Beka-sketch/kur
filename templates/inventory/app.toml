@@ -1,0 +1,210 @@
+[app]
+name = "Shop Inventory"
+description = "Products, stock levels, sales and restocking for a small shop or warehouse"
+tags = ["inventory", "stock", "shop", "store", "products", "sales", "warehouse", "pos"]
+author = "kur"
+currency = "USD"
+home = "shop"
+[app.theme]
+accent = "#16a34a"
+mode = "auto"
+motion = "subtle"
+radius = "soft"
+density = "compact"
+font = "system"
+
+[[entity]]
+name = "product"
+label = "Products"
+display = "name"
+  [[entity.field]]
+  name = "name"
+  label = "Product"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "sku"
+  label = "SKU"
+  type = "text"
+  [[entity.field]]
+  name = "price"
+  label = "Price"
+  type = "money"
+  required = true
+  [[entity.field]]
+  name = "cost"
+  label = "Cost"
+  type = "money"
+  [[entity.field]]
+  name = "stock"
+  label = "In stock"
+  type = "integer"
+  default = 0
+  [[entity.field]]
+  name = "min_stock"
+  label = "Reorder at"
+  type = "integer"
+  default = 5
+  [[entity.field]]
+  name = "low"
+  label = "Low stock"
+  type = "bool"
+  default = false
+
+[[entity]]
+name = "sale"
+label = "Sales"
+  [[entity.field]]
+  name = "product"
+  label = "Product"
+  type = "ref"
+  to = "product"
+  required = true
+  [[entity.field]]
+  name = "qty"
+  label = "Qty"
+  type = "integer"
+  required = true
+  default = 1
+  [[entity.field]]
+  name = "total"
+  label = "Total"
+  type = "money"
+  [[entity.field]]
+  name = "date"
+  label = "Date"
+  type = "date"
+
+[[page]]
+name = "top"
+ui = '''
+<stack gap="lg" pad="lg" width="xl">
+  <row align="center" sticky surface="glass" pad="sm" radius="round">
+    <icon name="cart"/>
+    <text weight="bold" size="lg">{app.name}</text>
+    <spacer/>
+    <nav variant="pills">
+      <link go="shop" icon="home">Shop</link>
+      <link go="products" icon="box">Products</link>
+      <link go="sales" icon="chart">Sales</link>
+    </nav>
+  </row>
+  <slot/>
+</stack>
+'''
+
+[[page]]
+name = "shop"
+title = "Shop"
+layout = "top"
+ui = '''
+<grid cols="3">
+  <stat label="Sold today" from="sale" where="date = today" agg="sum:total" icon="cash" tone="good" enter="rise"/>
+  <stat label="Sales this week" from="sale" where="date >= today-7" agg="count" icon="cart" enter="rise" delay="60"/>
+  <stat label="Low on stock" from="product" where="low = true" agg="count" icon="bell" tone="warn" enter="rise" delay="120"/>
+</grid>
+<split side="right" size="md">
+  <card surface="raised" enter="slide">
+    <heading level="3">Quick sale</heading>
+    <form entity="sale" preset="date={today}" then="reset" submit="Record sale">
+      <field name="product"/>
+      <field name="qty"/>
+    </form>
+  </card>
+  <section title="Needs restocking" subtitle="At or below the minimum">
+    <each from="product" where="low = true" sort="stock" as="p" empty="All stocked up 🎉">
+      <card hover="lift" tone="warn">
+        <row align="center">
+          <stack gap="none" grow>
+            <text weight="medium">{p.name}</text>
+            <text size="sm" muted>{p.stock} left · min {p.min_stock}</text>
+          </stack>
+          <button size="sm" variant="soft" run="restock" record="{p.id}">Restock</button>
+        </row>
+      </card>
+    </each>
+  </section>
+</split>
+<section title="Latest sales">
+  <table from="sale" sort="-created_at" limit="8" columns="date,product,qty,total" as="s" inspect="sale:{s.id}"/>
+</section>
+'''
+
+[[page]]
+name = "products"
+title = "Products"
+layout = "top"
+ui = '''
+<row align="center">
+  <heading>Products</heading>
+  <spacer/>
+  <tabs bind="state.only">
+    <tab label="All"/>
+    <tab label="Low stock"/>
+  </tabs>
+  <search bind="state.q" placeholder="Name or SKU"/>
+  <button variant="primary" icon="plus" new="product">Product</button>
+</row>
+<if test="state.only == Low stock">
+  <table from="product" where="low = true, * ~ {state.q}" sort="stock" columns="name,sku,stock,min_stock,price" as="p" inspect="product:{p.id}"/>
+</if>
+<if test="state.only != Low stock">
+  <grid min="sm">
+    <each from="product" where="* ~ {state.q}" sort="name" as="p" empty="No products yet">
+      <card hover="lift" inspect="product:{p.id}">
+        <row><text weight="medium">{p.name}</text><spacer/><if test="p.low"><badge tone="warn">low</badge></if></row>
+        <text size="xl" weight="bold">{p.price|money}</text>
+        <progress value="{p.stock}" max="20" label="{p.stock} in stock"/>
+        <text size="xs" muted mono>{p.sku}</text>
+      </card>
+    </each>
+  </grid>
+</if>
+'''
+
+[[page]]
+name = "sales"
+title = "Sales"
+layout = "top"
+ui = '''
+<heading>Sales</heading>
+<grid cols="2">
+  <card><text muted size="sm">Revenue by day</text><chart kind="line" from="sale" group="date:day" agg="sum:total" height="200"/></card>
+  <card><text muted size="sm">Units by product</text><chart kind="bar" from="sale" group="product" agg="sum:qty" height="200"/></card>
+</grid>
+<table from="sale" sort="-date" columns="date,product,qty,total" as="s" inspect="sale:{s.id}"/>
+'''
+
+[[action]]
+name = "restock"
+label = "Restock to 20"
+entity = "product"
+writes = ["product"]
+code = '''
+let added = 20 - record.stock;
+if added <= 0 { throw "Already has 20 or more"; }
+record.stock = 20;
+notify("Added " + added + " × " + record.name);
+'''
+
+[[hook]]
+entity = "product"
+on = "before_save"
+code = '''
+record.low = record.stock <= record.min_stock;
+'''
+
+[[hook]]
+entity = "sale"
+on = "before_save"
+reads = ["product"]
+writes = ["product"]
+code = '''
+if record.id == () {
+    let p = get("product", record.product);
+    if p.stock < record.qty { throw "Only " + p.stock + " " + p.name + " left"; }
+    update("product", p.id, #{ stock: p.stock - record.qty });
+    record.total = p.price * record.qty;
+    if record.date == () { record.date = today(); }
+}
+'''

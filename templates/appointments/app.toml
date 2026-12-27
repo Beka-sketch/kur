@@ -1,0 +1,265 @@
+[app]
+name = "Appointments"
+description = "Bookings for salons, clinics, tutors and repair shops: customers, services, staff and a calendar"
+tags = ["booking", "appointments", "salon", "clinic", "tutor", "schedule", "calendar", "services"]
+author = "kur"
+currency = "USD"
+home = "today"
+[app.theme]
+accent = "#0ea5e9"
+mode = "auto"
+motion = "lively"
+radius = "round"
+density = "comfy"
+font = "rounded"
+
+[[entity]]
+name = "customer"
+label = "Customers"
+display = "name"
+  [[entity.field]]
+  name = "name"
+  label = "Name"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "phone"
+  label = "Phone"
+  type = "phone"
+  [[entity.field]]
+  name = "visits"
+  label = "Visits"
+  type = "integer"
+  default = 0
+
+[[entity]]
+name = "service"
+label = "Services"
+display = "name"
+  [[entity.field]]
+  name = "name"
+  label = "Service"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "minutes"
+  label = "Duration (min)"
+  type = "integer"
+  default = 60
+  [[entity.field]]
+  name = "price"
+  label = "Price"
+  type = "money"
+  required = true
+
+[[entity]]
+name = "booking"
+label = "Bookings"
+display = "when"
+  [[entity.field]]
+  name = "customer"
+  label = "Customer"
+  type = "ref"
+  to = "customer"
+  required = true
+  [[entity.field]]
+  name = "service"
+  label = "Service"
+  type = "ref"
+  to = "service"
+  required = true
+  [[entity.field]]
+  name = "when"
+  label = "Date & time"
+  type = "datetime"
+  required = true
+  [[entity.field]]
+  name = "status"
+  label = "Status"
+  type = "enum"
+  options = ["Booked", "Done", "No-show", "Cancelled"]
+  default = "Booked"
+  [[entity.field]]
+  name = "price"
+  label = "Price"
+  type = "money"
+
+[[page]]
+name = "frame"
+ui = '''
+<stack gap="none" align="stretch">
+  <stack pad="md" gap="md" width="md" enter="fade">
+    <slot/>
+  </stack>
+  <nav variant="bar">
+    <link go="today" icon="clock">Today</link>
+    <link go="week" icon="calendar">Calendar</link>
+    <link go="customers" icon="users">Clients</link>
+    <link go="services" icon="star">Services</link>
+  </nav>
+</stack>
+'''
+
+[[page]]
+name = "today"
+title = "Today"
+layout = "frame"
+ui = '''
+<row align="center">
+  <stack gap="none">
+    <text size="sm" muted>{today|date}</text>
+    <heading size="2xl">Today</heading>
+  </stack>
+  <spacer/>
+  <button variant="primary" icon="plus" new="booking" preset="status=Booked">Book</button>
+</row>
+<grid cols="2">
+  <stat label="Bookings today" from="booking" where="when = today, status != Cancelled" agg="count" icon="calendar" enter="pop"/>
+  <stat label="Earned today" from="booking" where="when = today, status = Done" agg="sum:price" icon="cash" tone="good" enter="pop" delay="80"/>
+</grid>
+<each from="booking" where="when = today" sort="when" as="b" empty="No bookings today. Enjoy the quiet!">
+  <card hover="lift" inspect="booking:{b.id}">
+    <row align="center">
+      <stack gap="none" align="center">
+        <text size="lg" weight="bold" mono>{b.when|time}</text>
+      </stack>
+      <divider/>
+      <stack gap="none" grow>
+        <text weight="medium">{b.customer__label}</text>
+        <text size="sm" muted>{b.service__label} · {b.price|money}</text>
+      </stack>
+      <if test="b.status == Booked">
+        <button size="sm" variant="primary" icon="check" run="complete" record="{b.id}">Done</button>
+      </if>
+      <if test="b.status != Booked">
+        <badge tone="muted">{b.status}</badge>
+      </if>
+    </row>
+  </card>
+</each>
+<section title="Coming up">
+  <each from="booking" where="when > today, when <= today+7, status = Booked" sort="when" limit="5" as="b" empty="Nothing booked this week yet">
+    <row inspect="booking:{b.id}" hover="tint" pad="xs">
+      <badge>{b.when|datetime}</badge>
+      <text>{b.customer__label}</text>
+      <spacer/>
+      <text muted size="sm">{b.service__label}</text>
+    </row>
+  </each>
+</section>
+'''
+
+[[page]]
+name = "week"
+title = "Calendar"
+layout = "frame"
+ui = '''
+<heading>Calendar</heading>
+<calendar from="booking" date="when" where="status != Cancelled" as="b" inspect="booking:{b.id}">
+  <text size="xs">{b.when|time} {b.customer__label}</text>
+</calendar>
+'''
+
+[[page]]
+name = "customers"
+title = "Clients"
+layout = "frame"
+ui = '''
+<row align="center">
+  <heading>Clients</heading>
+  <spacer/>
+  <button variant="soft" icon="plus" new="customer">Add</button>
+</row>
+<search bind="state.q" placeholder="Search by name or phone"/>
+<each from="customer" where="* ~ {state.q}" sort="-visits" as="c" empty="No clients yet">
+  <card hover="lift" go="customer?id={c.id}">
+    <row align="center">
+      <avatar name="{c.name}"/>
+      <stack gap="none" grow>
+        <text weight="medium">{c.name}</text>
+        <text size="sm" muted>{c.phone}</text>
+      </stack>
+      <badge tone="accent">{c.visits|default:0} visits</badge>
+    </row>
+  </card>
+</each>
+'''
+
+[[page]]
+name = "customer"
+title = "Client"
+params = ["id"]
+layout = "frame"
+ui = '''
+<record from="customer" id="{params.id}" as="c">
+  <row align="center" enter="rise">
+    <button variant="ghost" icon="back" back/>
+    <avatar name="{c.name}" size="lg"/>
+    <stack gap="none" grow>
+      <heading>{c.name}</heading>
+      <text muted>{c.phone}</text>
+    </stack>
+    <button variant="soft" icon="edit" edit="customer:{c.id}"/>
+  </row>
+  <grid cols="2">
+    <stat label="Visits" value="{c.visits|default:0}" icon="heart"/>
+    <stat label="Spent" from="booking" where="customer = {c.id}, status = Done" agg="sum:price" icon="cash"/>
+  </grid>
+  <button variant="primary" icon="plus" new="booking" preset="customer={c.id}, status=Booked">Book again</button>
+  <section title="History">
+    <each from="booking" where="customer = {c.id}" sort="-when" as="b" empty="No visits yet">
+      <row pad="xs" inspect="booking:{b.id}" hover="tint">
+        <text>{b.when|datetime}</text>
+        <text muted>{b.service__label}</text>
+        <spacer/>
+        <badge>{b.status}</badge>
+      </row>
+    </each>
+  </section>
+</record>
+'''
+
+[[page]]
+name = "services"
+title = "Services"
+layout = "frame"
+ui = '''
+<row align="center">
+  <heading>Services</heading>
+  <spacer/>
+  <button variant="soft" icon="plus" new="service">Add</button>
+</row>
+<grid cols="2">
+  <each from="service" sort="name" as="s" empty="Add your first service">
+    <card hover="grow" edit="service:{s.id}">
+      <text weight="medium">{s.name}</text>
+      <row><text size="xl" weight="bold">{s.price|money}</text><spacer/><text muted size="sm">{s.minutes} min</text></row>
+    </card>
+  </each>
+</grid>
+<section title="Most booked">
+  <chart kind="donut" from="booking" group="service" height="200"/>
+</section>
+'''
+
+[[action]]
+name = "complete"
+label = "Mark done"
+entity = "booking"
+writes = ["booking", "customer"]
+code = '''
+record.status = "Done";
+let c = get("customer", record.customer);
+update("customer", c.id, #{ visits: c.visits + 1 });
+notify(c.name + ": visit #" + (c.visits + 1));
+'''
+
+[[hook]]
+entity = "booking"
+on = "before_save"
+reads = ["service"]
+code = '''
+if record.price == () {
+    record.price = get("service", record.service).price;
+}
+'''

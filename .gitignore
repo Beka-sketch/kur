@@ -1,0 +1,20 @@
+/target
+**/target
+.kur/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+apps/desktop/src-tauri/gen/
+
+# local build + launcher
+/kur
+
+# Local credentials and app data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.sqlite
+*.sqlite3

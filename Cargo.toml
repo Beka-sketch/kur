@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["crates/kur-core", "crates/kur-agent", "crates/kur-server", "crates/kur-cli"]
+exclude = ["apps/desktop/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/Beka-sketch/kur"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+thiserror = "1"
+anyhow = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+rhai = { version = "1.19", features = ["serde"] }
+similar = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "fs", "sync"] }
+axum = "0.7"
+clap = { version = "4", features = ["derive", "env"] }
+tempfile = "3"
+
+[profile.dev]
+debug = 0

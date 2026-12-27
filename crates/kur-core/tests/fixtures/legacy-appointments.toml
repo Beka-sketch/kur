@@ -1,0 +1,134 @@
+[app]
+name = "Appointments"
+description = "Bookings for salons, clinics, tutors and repair shops: customers, services, staff and a calendar"
+tags = ["booking", "appointments", "salon", "clinic", "tutor", "schedule", "calendar", "services"]
+author = "kur"
+currency = "USD"
+[app.theme]
+accent = "#0ea5e9"
+mode = "auto"
+motion = "lively"
+
+[[entity]]
+name = "customer"
+label = "Customers"
+display = "name"
+  [[entity.field]]
+  name = "name"
+  label = "Name"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "phone"
+  label = "Phone"
+  type = "phone"
+  [[entity.field]]
+  name = "visits"
+  label = "Visits"
+  type = "integer"
+  default = 0
+
+[[entity]]
+name = "service"
+label = "Services"
+display = "name"
+  [[entity.field]]
+  name = "name"
+  label = "Service"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "minutes"
+  label = "Duration (min)"
+  type = "integer"
+  default = 60
+  [[entity.field]]
+  name = "price"
+  label = "Price"
+  type = "money"
+  required = true
+
+[[entity]]
+name = "booking"
+label = "Bookings"
+display = "when"
+  [[entity.field]]
+  name = "customer"
+  label = "Customer"
+  type = "ref"
+  to = "customer"
+  required = true
+  [[entity.field]]
+  name = "service"
+  label = "Service"
+  type = "ref"
+  to = "service"
+  required = true
+  [[entity.field]]
+  name = "when"
+  label = "Date & time"
+  type = "datetime"
+  required = true
+  [[entity.field]]
+  name = "status"
+  label = "Status"
+  type = "enum"
+  options = ["Booked", "Done", "No-show", "Cancelled"]
+  default = "Booked"
+  [[entity.field]]
+  name = "price"
+  label = "Price"
+  type = "money"
+
+[[view]]
+name = "calendar"
+label = "Calendar"
+icon = "calendar"
+kind = "calendar"
+entity = "booking"
+date_field = "when"
+
+[[view]]
+name = "today"
+label = "Board"
+icon = "list"
+kind = "kanban"
+entity = "booking"
+group_by = "status"
+
+[[view]]
+name = "customers"
+label = "Customers"
+icon = "users"
+kind = "table"
+entity = "customer"
+sort = "-visits"
+
+[[view]]
+name = "services"
+label = "Services"
+icon = "star"
+kind = "table"
+entity = "service"
+
+[[action]]
+name = "complete"
+label = "Mark done"
+entity = "booking"
+writes = ["booking", "customer"]
+code = '''
+record.status = "Done";
+let c = get("customer", record.customer);
+update("customer", c.id, #{ visits: c.visits + 1 });
+notify(c.name + ": visit #" + (c.visits + 1));
+'''
+
+[[hook]]
+entity = "booking"
+on = "before_save"
+reads = ["service"]
+code = '''
+if record.price == () {
+    record.price = get("service", record.service).price;
+}
+'''

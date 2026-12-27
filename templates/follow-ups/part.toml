@@ -1,0 +1,70 @@
+# Part: follow-ups. Merge into any app to get reminders with a due date.
+# Wire it up by adding a <link go="follow_ups"> to your navigation,
+# or a ref field on `follow_up` pointing at your main entity.
+
+[app]
+tags = ["follow-up", "reminder", "todo", "call back", "crm"]
+
+[[entity]]
+name = "follow_up"
+label = "Follow-ups"
+display = "about"
+  [[entity.field]]
+  name = "about"
+  label = "What"
+  type = "text"
+  required = true
+  [[entity.field]]
+  name = "due"
+  label = "When"
+  type = "date"
+  required = true
+  [[entity.field]]
+  name = "done"
+  label = "Done"
+  type = "bool"
+  default = false
+
+[[action]]
+name = "follow_up_done"
+label = "Done"
+entity = "follow_up"
+writes = ["follow_up"]
+code = 'record.done = true;'
+
+[[action]]
+name = "follow_up_snooze"
+label = "Tomorrow"
+entity = "follow_up"
+writes = ["follow_up"]
+code = 'record.due = add_days(today(), 1);'
+
+[[page]]
+name = "follow_ups"
+title = "Follow-ups"
+ui = '''
+<stack gap="md" pad="lg">
+  <row align="center">
+    <heading>Follow-ups</heading>
+    <spacer/>
+    <button variant="primary" icon="plus" new="follow_up" preset="due={today}">Add</button>
+  </row>
+  <section title="Overdue and today">
+    <each from="follow_up" where="done = false, due <= today" sort="due" as="f" empty="Nothing due. Nice!">
+      <card hover="lift" enter="rise">
+        <row align="center">
+          <icon name="bell"/>
+          <stack gap="none" grow><text weight="medium">{f.about}</text><text size="sm" muted>{f.due|date}</text></stack>
+          <button size="sm" variant="ghost" run="follow_up_snooze" record="{f.id}">Tomorrow</button>
+          <button size="sm" variant="primary" icon="check" run="follow_up_done" record="{f.id}">Done</button>
+        </row>
+      </card>
+    </each>
+  </section>
+  <section title="Later">
+    <each from="follow_up" where="done = false, due > today" sort="due" as="f" empty="Nothing planned">
+      <row pad="xs" inspect="follow_up:{f.id}" hover="tint"><badge>{f.due|date}</badge><text>{f.about}</text></row>
+    </each>
+  </section>
+</stack>
+'''
