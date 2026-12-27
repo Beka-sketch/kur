@@ -6,6 +6,14 @@ Kur is a Rust runtime with a browser interface. The app definition lives in `app
 
 [Installation guide](docs/INSTALL.md) · [CLI tutorial](docs/FIRST-APP.md) · [Browse templates](templates/README.md) · [Configuration reference](docs/SPEC.md) · [Contribute](CONTRIBUTING.md)
 
+## Watch Kur build a film shoot board
+
+[![Moving Street scene from Planned to Filming updates both counts. Download the full walkthrough.](docs/img/kur-walkthrough.gif)](https://github.com/Beka-sketch/kur/releases/download/v0.2.0/Kur-Walkthrough.mp4)
+
+**[Download the 72-second walkthrough (MP4, 9 MB)](https://github.com/Beka-sketch/kur/releases/download/v0.2.0/Kur-Walkthrough.mp4)** · [View the board configuration](docs/shoot-board.toml)
+
+Follow a prompt through review and approval, move a shot, inspect the AI helper’s query, then restore an earlier theme. The demo uses fictional records and a temporary Codex bridge, with AI waits shortened. The final example uses **Team Tasks** without AI.
+
 ## Download Kur Desktop
 
 **[Windows installer](https://github.com/Beka-sketch/kur/releases/latest/download/Kur-Windows-x64-Setup.exe)** · **[Mac disk image](https://github.com/Beka-sketch/kur/releases/latest/download/Kur-macOS-Universal.dmg)** · **[Linux DEB](https://github.com/Beka-sketch/kur/releases/latest/download/Kur-Linux-amd64.deb)** · **[RPM](https://github.com/Beka-sketch/kur/releases/latest/download/Kur-Linux-x86_64.rpm)** · **[AppImage](https://github.com/Beka-sketch/kur/releases/latest/download/Kur-Linux-x86_64.AppImage)**
@@ -49,6 +57,8 @@ Try a manual edit first. The [walkthrough](docs/FIRST-APP.md) covers validation,
 For larger changes, the optional assistant can propose pages, fields and actions. For example, ask it to add a priority field and show urgent tasks first. Review the proposed changes before applying them. A hosted provider may receive project context and charge for requests. Start with fictional records.
 
 ## Help improve Kur
+
+Everyone’s welcome. Kur needs more people to try it and help shape what comes next. A useful first test takes just one card. Add it in **Team Tasks**, close Kur, then reopen it. Did the card come back where you expected?
 
 [Describe where you got stuck](https://github.com/Beka-sketch/kur/issues/new?template=first-run.md), or share a template your team would actually use. Please leave out keys, databases and personal records.
 

@@ -1,0 +1,46 @@
+[app]
+name = "Shoot Board"
+home = "shots"
+[app.theme]
+accent = "#6559e8"
+mode = "light"
+radius = "soft"
+density = "comfy"
+font = "system"
+
+[[entity]]
+name = "shot"
+label = "Shots"
+display = "title"
+ [[entity.field]]
+ name = "title"
+ label = "Shot"
+ type = "text"
+ required = true
+ [[entity.field]]
+ name = "location"
+ label = "Location"
+ type = "text"
+ [[entity.field]]
+ name = "stage"
+ label = "Stage"
+ type = "enum"
+ options = ["Planned","Filming","Wrapped"]
+ default = "Planned"
+
+[[page]]
+name = "shots"
+title = "Shots"
+ui = '''
+<stack gap="lg" pad="lg">
+ <row align="center"><heading size="2xl">{app.name}</heading><spacer/><search bind="state.q" placeholder="Find a shot"/><button variant="primary" icon="plus" new="shot">Shot</button></row>
+ <grid cols="3">
+  <stat label="Planned" from="shot" where="stage = Planned" agg="count" icon="list"/>
+  <stat label="Filming" from="shot" where="stage = Filming" agg="count" tone="warn"/>
+  <stat label="Wrapped" from="shot" where="stage = Wrapped" agg="count" tone="good"/>
+ </grid>
+ <board from="shot" group="stage" where="* ~ {state.q}" as="s">
+  <card hover="lift" inspect="shot:{s.id}"><stack gap="sm"><text weight="medium">{s.title}</text><row><badge tone="info">{s.location}</badge></row></stack></card>
+ </board>
+</stack>
+'''
