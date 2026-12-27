@@ -6,13 +6,15 @@ Kur is a Rust runtime with a browser interface. The app definition lives in `app
 
 [Installation guide](docs/INSTALL.md) · [CLI tutorial](docs/FIRST-APP.md) · [Browse templates](templates/README.md) · [Configuration reference](docs/SPEC.md) · [Contribute](CONTRIBUTING.md)
 
-## Watch Kur build a film shoot board
+## Summit · a learning centre in Kur
 
-[![Moving Street scene from Planned to Filming updates both counts. Download the full walkthrough.](docs/img/kur-walkthrough.gif)](https://github.com/Beka-sketch/kur/releases/download/v0.2.0/Kur-Walkthrough.mp4)
+[![Summit displays enrolment trends, outstanding tuition by course and the mix of students in each course](https://raw.githubusercontent.com/Beka-sketch/kur/9fda095ddc001133884152ce38975c8a36e35551/docs/img/summit.jpg)](https://raw.githubusercontent.com/Beka-sketch/kur/bec7c8dbce6bfe6b983c11d1969137dea7656869/Kur-Summit.mp4)
 
-**[Download the 72-second walkthrough (MP4, 9 MB)](https://github.com/Beka-sketch/kur/releases/download/v0.2.0/Kur-Walkthrough.mp4)** · [View the board configuration](docs/shoot-board.toml)
+**[Watch the 48-second demo (MP4)](https://raw.githubusercontent.com/Beka-sketch/kur/bec7c8dbce6bfe6b983c11d1969137dea7656869/Kur-Summit.mp4)** · [Try the development example](https://github.com/Beka-sketch/kur/tree/codex/kur-campus-demo/apps/summit)
 
-Follow a prompt through review and approval, move a shot, inspect the AI helper’s query, then restore an earlier theme. The demo uses fictional records and a temporary Codex bridge, with AI waits shortened. The final example uses **Team Tasks** without AI.
+See a register become a dashboard with an illustrated background. Record a fictional payment, check the updated graph and finish a class in a narrow window. The video uses a temporary Codex bridge and shortened waits. The standalone Linux preview runs without AI.
+
+Summit uses features under development. For the current desktop release, [watch the original 72-second walkthrough](https://github.com/Beka-sketch/kur/releases/download/v0.2.0/Kur-Walkthrough.mp4) or [open the sample shot board](docs/shoot-board.toml).
 
 ## Download Kur Desktop
 
