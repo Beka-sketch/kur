@@ -4,11 +4,17 @@
 
 Kur is a Rust runtime with a browser interface. The app definition lives in `app.toml`. Records live separately in SQLite. You can share your design without copying your database.
 
-[First app guide](docs/FIRST-APP.md) · [Browse templates](templates/README.md) · [Configuration reference](docs/SPEC.md) · [Contribute](CONTRIBUTING.md)
+[Installation guide](docs/INSTALL.md) · [CLI tutorial](docs/FIRST-APP.md) · [Browse templates](templates/README.md) · [Configuration reference](docs/SPEC.md) · [Contribute](CONTRIBUTING.md)
+
+## Download Kur Desktop
+
+**[Windows installer](https://github.com/Beka-sketch/kur/releases/latest/download/Kur-Windows-x64-Setup.exe)** · **[Mac disk image](https://github.com/Beka-sketch/kur/releases/latest/download/Kur-macOS-Universal.dmg)** · **[Linux DEB](https://github.com/Beka-sketch/kur/releases/latest/download/Kur-Linux-amd64.deb)** · **[RPM](https://github.com/Beka-sketch/kur/releases/latest/download/Kur-Linux-x86_64.rpm)** · **[AppImage](https://github.com/Beka-sketch/kur/releases/latest/download/Kur-Linux-x86_64.AppImage)**
+
+Open Kur, choose **Team Tasks**, then **+ Task**. Add a card and reopen the app to see it saved. Templates work without a terminal, Rust or an AI key. Windows and Linux builds target x86-64. The Mac download includes Apple silicon and Intel. [Read the installation and signing notes](docs/INSTALL.md#before-opening).
 
 ![Team Tasks with trial lesson preparation in progress and a classroom booking completed](docs/img/tasks.png)
 
-## Try a board without an AI key
+## Build from source instead
 
 Install [Rust with Cargo](https://rustup.rs/) and Git. The first build downloads dependencies and needs a native compiler. Run these commands from a terminal where you want to keep the source and a separate demo folder.
 
@@ -25,7 +31,7 @@ Stop with **Ctrl+C**. Run just the last command to return to the same board. [Ch
 
 ## Pick a starting point
 
-Replace `tasks` in the first command that uses Cargo and choose a fresh directory for each app.
+Choose a template on first launch. When using Cargo, replace `tasks` in the init command and use a fresh directory for each app.
 
 | If you need to… | Start with | Try first |
 | --- | --- | --- |

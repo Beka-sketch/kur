@@ -2,7 +2,6 @@ name: Desktop packages
 on:
   workflow_dispatch:
   push:
-    branches: ['codex/kur-desktop']
     tags: ['desktop-v*']
 permissions:
   contents: read
@@ -16,8 +15,8 @@ jobs:
             bundles: deb,rpm,appimage
           - os: windows-2025
             bundles: nsis
-          - os: macos-15
-            bundles: dmg
+          - os: macos-26
+            bundles: app,dmg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
     defaults:
@@ -64,7 +63,7 @@ jobs:
             macOS)
               hdiutil verify target/universal-apple-darwin/release/bundle/dmg/*.dmg
               binary=target/universal-apple-darwin/release/bundle/macos/Kur.app/Contents/MacOS/kur-desktop
-              lipo -verify_arch arm64 x86_64 "$binary"
+              lipo "$binary" -verify_arch arm64 x86_64
               codesign --verify --deep --strict target/universal-apple-darwin/release/bundle/macos/Kur.app
               ;;
             Linux)
@@ -77,7 +76,6 @@ jobs:
               ;;
           esac
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: Kur-${{ runner.os }}
           if-no-files-found: error

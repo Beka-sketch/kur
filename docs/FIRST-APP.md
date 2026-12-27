@@ -1,6 +1,6 @@
 # Your first Kur app
 
-Follow the [README setup](../README.md#try-a-board-without-an-ai-key) first. Run commands below from the cloned `kur` directory. Keep the same demo path throughout. No AI provider is needed for the board or manual edits.
+For the desktop edition, follow the [graphical setup guide](INSTALL.md). For the CLI, follow the [source setup](../README.md#build-from-source-instead) first. Run commands below from the cloned `kur` directory. Keep the same demo path throughout. No AI provider is needed for the board or manual edits.
 
 ## Plan a trial lesson
 
