@@ -1,0 +1,72 @@
+name: Verify desktop installers
+on:
+  push:
+    branches: ['codex/package-verification']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52091226847
+          github-token: ${{ github.token }}
+      - name: Inspect installers and exercise Linux package
+        run: |
+          set -euo pipefail
+          mkdir dist
+          cp "$(find Kur-Linux -name '*.deb')" dist/Kur-Linux-amd64.deb
+          cp "$(find Kur-Linux -name '*.rpm')" dist/Kur-Linux-x86_64.rpm
+          cp "$(find Kur-Linux -name '*.AppImage')" dist/Kur-Linux-x86_64.AppImage
+          cp "$(find Kur-Windows -name '*.exe')" dist/Kur-Windows-x64-Setup.exe
+          file dist/*
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb rpm libfuse2
+          sudo apt-get install -y ./dist/Kur-Linux-amd64.deb
+          dpkg-deb -c dist/*.deb | grep -E 'desktop|usr/bin'
+          rpm -qpl dist/*.rpm | grep -E 'desktop|usr/bin'
+          chmod +x dist/*.AppImage
+          dist/*.AppImage --appimage-extract >/dev/null
+          test -x squashfs-root/AppRun
+          cat > check.sh <<'SH'
+          set -eu
+          export HOME=$(mktemp -d)
+          export WEBKIT_DISABLE_DMABUF_RENDERER=1
+          "$1" &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          sleep 10
+          kill -0 "$pid"
+          test -f "$HOME/Kur/my-app/.kur/data.db"
+          port=$(ss -lntpH | awk '/kur-desktop/{split($4,a,":");print a[2];exit}')
+          test -n "$port"
+          url="http://127.0.0.1:$port"
+          curl -fsS "$url/api/templates" | jq -e 'any(.[];.name=="Team Tasks")'
+          curl -fsS "$url/api/init" -H "Origin: $url" -H 'Content-Type: application/json' -d '{"id":"tasks"}' >/dev/null
+          test -s "$HOME/Kur/my-app/app.toml"
+          SH
+          xvfb-run -a bash check.sh /usr/bin/kur-desktop
+          xvfb-run -a bash check.sh "$PWD/squashfs-root/AppRun"
+          cd dist && sha256sum *
+      - uses: actions/upload-artifact@v4
+        with:
+          name: passed
+          path: dist/*
+  stage:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: passed
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api repos/Beka-sketch/kur/releases/499407940 --jq .draft)" = true
+          gh release upload v0.2.0 dist/* --repo Beka-sketch/kur
