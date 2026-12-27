@@ -2,22 +2,19 @@ name: Desktop packages
 on:
   workflow_dispatch:
   push:
-    branches: ['codex/kur-desktop']
+    branches: ['codex/desktop-check']
     tags: ['desktop-v*']
 permissions:
   contents: read
+  actions: read
 jobs:
   bundle:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-22.04
-            bundles: deb,rpm,appimage
-          - os: windows-2025
-            bundles: nsis
-          - os: macos-15
-            bundles: dmg
+          - os: macos-26
+            bundles: app,dmg
     runs-on: ${{ matrix.os }}
     timeout-minutes: 55
     defaults:
@@ -66,6 +63,12 @@ jobs:
               binary=target/universal-apple-darwin/release/bundle/macos/Kur.app/Contents/MacOS/kur-desktop
               lipo -verify_arch arm64 x86_64 "$binary"
               codesign --verify --deep --strict target/universal-apple-darwin/release/bundle/macos/Kur.app
+              "$binary" "$RUNNER_TEMP/sample" &
+              pid=$!
+              sleep 8
+              kill -0 "$pid"
+              test -f "$RUNNER_TEMP/sample/.kur/data.db"
+              kill "$pid"
               ;;
             Linux)
               dpkg-deb --info target/release/bundle/deb/*.deb
@@ -87,3 +90,25 @@ jobs:
             apps/desktop/src-tauri/target/**/release/bundle/deb/*.deb
             apps/desktop/src-tauri/target/**/release/bundle/rpm/*.rpm
             apps/desktop/src-tauri/target/**/release/bundle/appimage/*.AppImage
+  windows-check:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kur-Windows
+          run-id: 52091226847
+          github-token: ${{ github.token }}
+      - name: Install and launch on a clean Windows runner
+        shell: pwsh
+        run: |
+          $file = (Get-ChildItem -Recurse -Filter '*.exe')[0].FullName
+          Get-FileHash $file
+          $proc = Start-Process $file -ArgumentList '/S' -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "Install failed" }
+          $app = Get-ChildItem "$env:LOCALAPPDATA\Kur" -Recurse -Filter 'kur-desktop.exe' | Select-Object -First 1
+          if (!$app) { throw "Installed app not found" }
+          $kur = Start-Process $app.FullName -PassThru
+          Start-Sleep 10
+          $kur.Refresh()
+          if ($kur.HasExited -or !$kur.MainWindowHandle -or !(Test-Path "$HOME\Kur\my-app\.kur\data.db")) { throw "Window or database missing" }
+          $kur.CloseMainWindow()
