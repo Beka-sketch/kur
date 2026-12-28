@@ -32,3 +32,7 @@ The native executable embeds the definition and Kur runtime. It requires compati
 ## About the demo
 
 The video uses captured app states with animated pointer movement, condensed waits and two window widths shown side by side. Changes were recorded in one session. Separate windows may need a refresh. The starting register already had a sample loader and actions for payments and classes. Codex supplied a layout through a temporary demo bridge. The campus illustration is an original embedded WebP. After applying the proposal, we fixed the count queries and adjusted the chart grid. The compiled preview uses a fresh sample database. No AI connection is needed to run the completed example.
+
+## License
+
+Summit is licensed under the [GNU General Public License, version 3 only](../../LICENSE).

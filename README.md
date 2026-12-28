@@ -64,4 +64,10 @@ Everyone’s welcome. Kur needs more people to try it and help shape what comes 
 
 - [Architecture and testing](docs/DEVELOPMENT.md) · [Template and Rust contributions](CONTRIBUTING.md)
 - [Format and UI building blocks](docs/SPEC.md)
-- [Desktop shell](apps/desktop/README.md) · [Roadmap](ROADMAP.md) · [MIT license](LICENSE)
+- [Desktop shell](apps/desktop/README.md) · [Roadmap](ROADMAP.md)
+
+## License
+
+Copyright © 2026 Kur contributors.
+
+Kur is licensed under the [GNU General Public License, version 3 only](LICENSE) (SPDX `GPL-3.0-only`). Kur comes without warranty.
