@@ -23,6 +23,19 @@ cargo run --locked -p kur-cli -- serve --dir ../kur-demo
 
 Read the plan and confirm the change when prompted. A title edit should not require adding a database column. Reopen the board. You should see **Tutor Studio** above your existing cards.
 
+## Count tasks by status
+
+Stop the server. In `../kur-demo/app.toml`, find the page with `name = "board"`. Add this chart inside its `ui` block, just above the opening `<board` tag.
+
+```xml
+<chart kind="bar" label="Tasks by status" from="task" group="status"
+       agg="count" where="* ~ {state.q}, status = {state.status}"/>
+```
+
+Run the commands in [Make it yours](#make-it-yours) again, from `validate` through `serve`. The chart counts `task` records by their `status`. Its `where` filter matches the board's search and status filters.
+
+With both filters clear, the two tasks above give **To do 1**, **Doing 1** and **Done 0**. Drag **Book a classroom** to **Doing**. The move saves the new status and the chart updates to **To do 0**, **Doing 2** and **Done 0**.
+
 ## Back up and recover
 
 Stop the server and copy the entire demo directory, including the hidden `.kur` directory, before experimenting with important data.
